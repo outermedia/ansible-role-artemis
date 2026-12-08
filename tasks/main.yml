@@ -1,13 +1,18 @@
 ---
 
-- name: Install dependencie
+- name: Install dependencies
   ansible.builtin.apt:
-    name: 
-    - libaio1
-    - python{{ '3' if ansible_python_version is version('3', '>=') else ''}}-lxml
+    name:
+      # libaio1 was renamed to libaio1t64 in Ubuntu 24.04 / Debian 13 (64-bit time_t transition)
+      - "{{ 'libaio1t64' if _artemis_libaio_t64 | bool else 'libaio1' }}"
+      - python3-lxml
     update_cache: yes
     cache_valid_time: 3600
-  when: ansible_os_family == "Debian"
+  vars:
+    _artemis_libaio_t64: >-
+      {{ (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_version'] is version('24.04', '>='))
+         or (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version'] | int >= 13) }}
+  when: ansible_facts['os_family'] == "Debian"
 
 - name: "Add Artemis group"
   ansible.builtin.group:
